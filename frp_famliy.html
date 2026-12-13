@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>家庭积分榜 · 终极液态玻璃版</title>
+<style>
+  /* ---------- 主题与变量 ---------- */
+  :root {
+    --bg-base: #e0e5ec;
+    --bg-grad: radial-gradient(circle at 10% 10%, #a8edea 0%, transparent 40%),
+               radial-gradient(circle at 90% 10%, #fed6e3 0%, transparent 40%),
+               radial-gradient(circle at 50% 90%, #e0c3fc 0%, transparent 50%);
+    --glass-bg: rgba(255, 255, 255, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.7);
+    --glass-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.1);
+    --glass-highlight: inset 0 1px 3px rgba(255, 255, 255, 1), inset 0 -1px 3px rgba(255, 255, 255, 0.2);
+    
+    --modal-bg: rgba(255, 255, 255, 0.55);
+    --modal-border: rgba(255, 255, 255, 0.9);
+    --modal-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.2), inset 0 1px 3px rgba(255, 255, 255, 1);
+    
+    --text-main: #1c1c1e;
+    --text-sub: #8e8e93;
+    --primary: #007aff;
+    --danger: #ff3b30;
+    --success: #34c759;
+    --gold: #f59e0b;
+    
+    --chip-bg: rgba(0, 0, 0, 0.04);
+    --chip-slider: #ffffff;
+    --input-bg: rgba(255, 255, 255, 0.3);
+    --input-focus: rgba(255, 255, 255, 0.9);
+    
+    --spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    --water: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  body.dark {
+    --bg-base: #0b1120;
+    --bg-grad: radial-gradient(circle at 10% 10%, #172554 0%, transparent 40%),
+               radial-gradient(circle at 90% 10%, #1e1b4b 0%, transparent 40%),
+               radial-gradient(circle at 50% 90%, #0f172a 0%, transparent 50%);
+    --glass-bg: rgba(30, 41, 59, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --glass-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.6);
+    --glass-highlight: inset 0 1px 2px rgba(255, 255, 255, 0.1), inset 0 -1px 2px rgba(255, 255, 255, 0.02);
+    
+    --modal-bg: rgba(15, 23, 42, 0.65);
+    --modal-border: rgba(255, 255, 255, 0.15);
+    --modal-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.8), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+    
+    --text-main: #f8fafc;
+    --text-sub: #94a3b8;
+    --primary: #38bdf8;
+    --danger: #fb7185;
+    --success: #4ade80;
+    --gold: #fcd34d;
+    
+    --chip-bg: rgba(255, 255, 255, 0.06);
+    --chip-slider: rgba(255, 255, 255, 0.15);
+    --input-bg: rgba(0, 0, 0, 0.2);
+    --input-focus: rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    color: var(--text-main);
+    background-color: var(--bg-base);
+    background-image: var(--bg-grad);
+    background-attachment: fixed;
+    padding: 24px 16px 40px;
+    display: flex;
+    flex-direction: column;
+    transition: background-color 0.6s var(--water), color 0.4s;
+  }
+
+  /* ---------- 顶部固定栏 ---------- */
+  .top-bar {
+    position: fixed; top: 24px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 100; pointer-events: none;
+  }
+  .top-bar > * { pointer-events: auto; }
+  .top-right-group { display: flex; gap: 12px; }
+
+  .top-left-btn, .top-right-btn {
+    padding: 10px 18px;
+    font-size: 14px; font-weight: 600; color: var(--text-main);
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(200%); -webkit-backdrop-filter: blur(20px) saturate(200%);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px; box-shadow: var(--glass-shadow), var(--glass-highlight);
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    transition: all 0.4s var(--spring);
+  }
+  .top-right-btn { font-size: 18px; padding: 8px 14px; border-radius: 50%; }
+  .top-left-btn.logged-in { color: var(--primary); border-color: rgba(0, 122, 255, 0.3); }
+
+  @media (max-width: 960px) {
+    body { padding-top: 24px; }
+    .top-bar { position: relative; top: 0; left: 0; right: 0; margin-bottom: 24px; }
+  }
+
+  /* ---------- 按钮触感 ---------- */
+  button { transition: all 0.4s var(--spring); will-change: transform; }
+  button:hover { transform: translateY(-2px) scale(1.02); }
+  button:active { transform: scale(0.9) !important; }
+
+  /* ---------- 布局框架 ---------- */
+  .app-container { 
+    display: flex; gap: 24px; max-width: 1300px; margin: 0 auto; align-items: flex-start; width: 100%;
+    flex: 1;
+  }
+  .left-panel { flex: 1; min-width: 0; }
+  .right-panel { width: 360px; flex-shrink: 0; display: flex; flex-direction: column; gap: 20px; }
+
+  @media (min-width: 961px) {
+    .right-panel { margin-top: 87px; position: sticky; top: 110px; }
+  }
+  @media (max-width: 960px) {
+    .app-container { flex-direction: column; }
+    .right-panel { width: 100%; margin-top: 0; position: static; }
+  }
+
+  .glass-panel, .card { animation: slideUpSpring 0.8s var(--spring) both; }
+  @keyframes slideUpSpring {
+    0% { opacity: 0; transform: translateY(50px) scale(0.9); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .card:nth-child(2) { animation-delay: 0.08s; }
+  .card:nth-child(3) { animation-delay: 0.16s; }
+  .card:nth-child(4) { animation-delay: 0.24s; }
+
+  /* ---------- 真·液态玻璃面板 ---------- */
+  .glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: blur(30px) saturate(200%); -webkit-backdrop-filter: blur(30px) saturate(200%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    border-radius: 24px; position: relative; overflow: hidden;
+  }
+  .glass-panel::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 100%);
+    pointer-events: none; transition: background 0.4s;
+  }
+  body.dark .glass-panel::before {
+    background: linear-gradient(180deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0) 100%);
+  }
+
+  header { text-align: center; margin-bottom: 24px; }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+  header p { font-size: 14px; color: var(--text-sub); font-weight: 500; }
+
+  /* ---------- 工具栏 ---------- */
+  .toolbar { padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .tool-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .tool-label { font-size: 14px; font-weight: 600; color: var(--text-sub); }
+
+  select {
+    appearance: none; -webkit-appearance: none;
+    padding: 8px 32px 8px 14px; font-size: 15px; font-weight: 600; color: var(--text-main);
+    background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 12px; outline: none; cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .chips { position: relative; display: flex; background: var(--chip-bg); border-radius: 12px; padding: 4px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+  .chip-slider {
+    position: absolute; top: 4px; bottom: 4px; left: 0; width: 36px;
+    background: var(--chip-slider); border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,0.5);
+    transition: transform 0.5s var(--spring), background 0.4s; z-index: 1;
+  }
+  .chip { position: relative; z-index: 2; width: 36px; height: 30px; border: none; background: transparent; color: var(--text-sub); font-size: 14px; font-weight: 700; border-radius: 8px; cursor: pointer; transition: color 0.3s; }
+  .chip.active { color: var(--primary); }
+
+  .btn { padding: 8px 16px; font-size: 14px; font-weight: 600; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-primary { background: var(--primary); color: var(--bg-base); box-shadow: 0 4px 12px rgba(0,122,255,0.3); }
+  .btn-ghost { background: var(--input-bg); color: var(--text-main); border: 1px solid var(--glass-border); }
+  .btn-danger { background: rgba(255, 59, 48, 0.1); color: var(--danger); }
+  .btn-gold { background: var(--gold); color: #fff; box-shadow: 0 4px 12px rgba(245,158,11,0.3); }
+
+  /* ---------- 成员卡片 ---------- */
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+  .card { padding: 24px 16px 16px; text-align: center; position: relative; transition: transform 0.5s var(--spring), box-shadow 0.5s var(--spring); }
+  .card:hover { transform: translateY(-8px) scale(1.02) !important; box-shadow: 0 20px 50px rgba(0,0,0,0.15), var(--glass-highlight); }
+  .avatar { width: 64px; height: 64px; margin: 0 auto 12px; display: grid; place-items: center; font-size: 32px; background: var(--chip-slider); border-radius: 50%; box-shadow: 0 8px 16px rgba(0,0,0,0.06); }
+  .name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .score { font-size: 36px; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; transition: color 0.3s; }
+  .score.neg { color: var(--danger); }
+  .score.pop { animation: waterDrop 0.6s var(--spring); }
+  @keyframes waterDrop { 0% { transform: scale(1); } 40% { transform: scale(1.4); filter: blur(1px); } 70% { transform: scale(0.9); } 100% { transform: scale(1); } }
+
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .btn-step { flex: 1; padding: 10px 0; font-size: 15px; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; }
+  .btn-step.minus { color: var(--danger); background: rgba(255, 59, 48, 0.12); }
+  .btn-step.minus:hover { background: rgba(255, 59, 48, 0.2); }
+  .btn-step.plus { color: var(--success); background: rgba(52, 199, 89, 0.15); }
+  .btn-step.plus:hover { background: rgba(52, 199, 89, 0.25); }
+
+  /* ---------- 右侧边栏 ---------- */
+  .right-panel h3 { font-size: 16px; font-weight: 700; padding: 16px 20px; border-bottom: 1px solid var(--glass-border); }
+  .rank-list { padding: 12px 0; max-height: 300px; overflow-y: auto; }
+  
+  /* 排行榜项 & 悬停结算按钮 */
+  .rank-item { 
+    display: flex; align-items: center; padding: 10px 20px; position: relative;
+    transition: background 0.3s; cursor: pointer;
+  }
+  .rank-item:hover { background: var(--input-bg); }
+  .rank-num { width: 24px; font-weight: 800; color: var(--text-sub); font-size: 14px; }
+  .rank-avatar { width: 32px; height: 32px; font-size: 18px; background: var(--chip-slider); border-radius: 50%; display: grid; place-items: center; margin-right: 12px; }
+  .rank-name { flex: 1; font-size: 15px; font-weight: 600; }
+  .rank-score-wrap { display: flex; flex-direction: column; align-items: flex-end; transition: opacity 0.2s; }
+  .rank-score { font-size: 16px; font-weight: 800; color: var(--primary); }
+  .rank-score.neg { color: var(--danger); }
+  
+  /* 现金金额 */
+  .rank-cash {
+    font-size: 12px; font-weight: 700; margin-top: 2px;
+    display: flex; align-items: center; gap: 2px;
+  }
+  .rank-cash.gold { color: var(--gold); }
+  .rank-cash.red { color: var(--danger); }
+
+  /* 结算小按钮 */
+  .settle-btn {
+    position: absolute; right: 20px; top: 50%; transform: translateY(-50%) scale(0.8);
+    background: var(--primary); color: #fff; border: none; border-radius: 10px;
+    padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: all 0.3s var(--spring);
+    box-shadow: 0 4px 12px rgba(0,122,255,0.3);
+  }
+  .rank-item:hover .settle-btn { opacity: 1; pointer-events: auto; transform: translateY(-50%) scale(1); }
+  .rank-item:hover .rank-score-wrap { opacity: 0; }
+
+  .log-list { padding: 12px 20px; max-height: 400px; overflow-y: auto; }
+  .log-item { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px dashed var(--glass-border); font-size: 13px; transition: all 0.3s; }
+  .log-item:hover { background: var(--input-bg); border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+  .log-item:last-child { border-bottom: none; }
+  .log-content { flex: 1; line-height: 1.4; }
+  .log-time { color: var(--text-sub); font-size: 11px; margin-top: 4px; }
+  .log-delta { font-weight: 800; font-size: 15px; align-self: center; }
+  .log-delta.up { color: var(--success); }
+  .log-delta.down { color: var(--danger); }
+
+  /* ---------- 弹窗 (通用) ---------- */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    z-index: 9999; padding: 16px;
+    display: flex; justify-content: center; align-items: center;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.5s var(--water), visibility 0.5s var(--water);
+  }
+  .modal-overlay.show { opacity: 1; visibility: visible; pointer-events: auto; }
+
+  .modal {
+    width: 100%; max-width: 380px; padding: 24px; border-radius: 32px;
+    background: var(--modal-bg);
+    backdrop-filter: blur(40px) saturate(250%); -webkit-backdrop-filter: blur(40px) saturate(250%);
+    border: 1px solid var(--modal-border);
+    box-shadow: var(--modal-shadow);
+    display: flex; flex-direction: column;
+    transform: scale(0.85) translateY(30px);
+    transition: transform 0.5s var(--spring);
+  }
+  .modal-overlay.show .modal { transform: scale(1) translateY(0); }
+
+  .modal h3 { font-size: 20px; margin-bottom: 16px; text-align: center; font-weight: 800; }
+  .modal p { font-size: 15px; margin-bottom: 24px; text-align: center; line-height: 1.5; color: var(--text-main); }
+
+  .input-box {
+    width: 100%; padding: 12px 16px; font-size: 15px; border: 1px solid var(--glass-border);
+    border-radius: 14px; background: var(--input-bg); color: var(--text-main);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); margin-bottom: 16px; outline: none;
+    transition: all 0.4s var(--spring);
+  }
+  .input-box:focus { border-color: var(--primary); background: var(--input-focus); transform: scale(1.02); }
+
+  .emoji-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; }
+  .emoji-item { flex: 0 0 auto; width: 40px; height: 40px; font-size: 20px; display: grid; place-items: center; background: var(--input-bg); border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.4s var(--spring); }
+  .emoji-item:hover { transform: scale(1.2) rotate(10deg); }
+  .emoji-item.active { border-color: var(--primary); background: var(--chip-slider); transform: scale(1.15); box-shadow: 0 4px 10px rgba(0,122,255,0.2); }
+
+  .reason-tags { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 16px; }
+  .tag { padding: 8px 14px; font-size: 14px; font-weight: 600; color: var(--text-main); background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 20px; cursor: pointer; transition: all 0.4s var(--spring); }
+  .tag:hover { background: var(--chip-slider); transform: translateY(-2px) scale(1.05); }
+  .tag.active { background: var(--primary); color: var(--bg-base); border-color: var(--primary); box-shadow: 0 6px 15px rgba(0,122,255,0.3); transform: translateY(-2px) scale(1.05); }
+
+  .modal-actions { display: flex; gap: 12px; margin-top: 8px; }
+  .btn-modal { flex: 1; padding: 14px; border: none; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .btn-cancel { background: var(--input-bg); color: var(--text-main); }
+  .btn-cancel:hover { background: var(--chip-slider); }
+  .btn-confirm { background: var(--primary); color: var(--bg-base); box-shadow: 0 6px 20px rgba(0,122,255,0.3); }
+  .btn-confirm:hover { box-shadow: 0 8px 25px rgba(0,122,255,0.5); }
+
+  .input-group-login { display: flex; gap: 8px; margin-bottom: 16px; }
+  .input-group-login .input-box { margin-bottom: 0; flex: 1; }
+  .btn-code { padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--primary); background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 14px; cursor: pointer; white-space: nowrap; }
+  .btn-code:hover { background: var(--chip-slider); }
+  .btn-code:disabled { color: var(--text-sub); cursor: not-allowed; opacity: 0.7; }
+
+  .manage-list { max-height: 250px; overflow-y: auto; margin-bottom: 16px; }
+  .manage-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--glass-border); }
+
+  /* ---------- 结算菜单专属样式 ---------- */
+  .settle-menu-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .settle-menu-col { flex: 1; }
+  .settle-menu-col label { display: block; font-size: 13px; font-weight: 700; color: var(--text-sub); margin-bottom: 6px; padding-left: 4px; }
+  
+  /* 结算大头像 */
+  .pay-avatar {
+    width: 110px; height: 110px; margin: 0 auto 20px auto;
+    display: grid; place-items: center; font-size: 60px;
+    background: var(--chip-slider); border-radius: 50%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1), inset 0 2px 5px rgba(255,255,255,0.8);
+    border: 3px solid var(--glass-border);
+  }
+
+  /* ---------- 顶部通用通知 (Toast) ---------- */
+  .toast-notification {
+    position: fixed; top: -120px; left: 50%; transform: translateX(-50%) scale(0.9);
+    background: var(--modal-bg);
+    backdrop-filter: blur(40px) saturate(250%); -webkit-backdrop-filter: blur(40px) saturate(250%);
+    border: 1px solid var(--modal-border);
+    box-shadow: var(--modal-shadow);
+    border-radius: 20px; padding: 16px 24px; text-align: center;
+    z-index: 10000; pointer-events: none;
+    display: flex; flex-direction: column; gap: 6px;
+    transition: top 0.6s var(--spring), transform 0.6s var(--spring), opacity 0.4s;
+    opacity: 0;
+  }
+  .toast-notification.show { top: 24px; transform: translateX(-50%) scale(1); opacity: 1; }
+  .toast-title { font-size: 15px; color: var(--text-main); font-weight: 600; }
+  .toast-code { font-size: 28px; font-weight: 800; color: var(--primary); letter-spacing: 2px; }
+
+  /* 浮动数字 */
+  .float-num {
+    position: absolute; left: 50%; top: 40%; font-size: 38px; font-weight: 900; font-style: italic;
+    pointer-events: none; transform: translate(-50%, -50%); z-index: 10;
+    text-shadow: 0 6px 15px rgba(0,0,0,0.2);
+  }
+  .float-num.up { color: var(--success); animation: floatWater 1.2s var(--spring) forwards; }
+  .float-num.down { color: var(--danger); animation: floatWater 1.2s var(--spring) forwards; }
+  @keyframes floatWater {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); filter: blur(4px); }
+    30% { opacity: 1; transform: translate(-50%, -40px) scale(1.3); filter: blur(0px); }
+    70% { opacity: 1; transform: translate(-50%, -80px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -110px) scale(0.9); filter: blur(2px); }
+  }
+
+  /* ---------- 底部版权信息 ---------- */
+  .copyright-footer {
+    text-align: center; margin-top: 60px; padding: 20px;
+    font-size: 13px; color: var(--text-sub); font-weight: 500;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    animation: slideUpSpring 1s var(--spring) both 0.4s;
+  }
+  .brand-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--text-main); color: var(--bg-base);
+    font-size: 9px; font-weight: 900; letter-spacing: -0.5px;
+  }
+  .brand-tm {
+    font-size: 10px; font-weight: 800; color: var(--text-sub); margin-left: -4px; margin-top: -8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 通用顶部通知 -->
+<div class="toast-notification" id="globalToast">
+  <div class="toast-title" id="toastTitle">提示</div>
+  <div class="toast-code" id="toastCodeText" style="display:none;"></div>
+</div>
+
+<div class="top-bar">
+  <button id="loginBtn" class="top-left-btn" onclick="handleLoginClick()">👤 登录</button>
+  <div class="top-right-group">
+    <button id="settleBtn" class="top-right-btn" onclick="openSettlementMenu()" title="设置财务结算规则">💰</button>
+    <button id="themeBtn" class="top-right-btn" onclick="toggleTheme()">☀️</button>
+  </div>
+</div>
+
+<div class="app-container">
+  <div class="left-panel">
+    <header>
+      <h1>🏠 家庭积分榜</h1>
+      <p>一起记录每一个闪光时刻</p>
+    </header>
+
+    <div class="glass-panel toolbar">
+      <div class="tool-group">
+        <select id="weekSelect" onchange="changeWeek(this.value)"></select>
+        <button class="btn btn-ghost" onclick="addWeek()">+</button>
+        <button class="btn btn-danger" onclick="delWeek()">×</button>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">步长</span>
+        <div class="chips" id="stepChips">
+          <div class="chip-slider" id="chipSlider"></div>
+        </div>
+      </div>
+      <div class="tool-group">
+        <button class="btn btn-primary" onclick="openAddMember()">添加成员</button>
+        <button class="btn btn-ghost" onclick="openManageMember()">管理成员</button>
+      </div>
+    </div>
+
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="right-panel">
+    <div class="glass-panel">
+      <h3>🏆 排行榜</h3>
+      <div class="rank-list" id="rankList"></div>
+    </div>
+    <div class="glass-panel">
+      <h3>📝 动态日志</h3>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 底部版权信息 -->
+<footer class="copyright-footer">
+  <span>© 2026 由伟大帅气聪明的石哲锐开发</span>
+  <div style="display: flex; align-items: flex-start;">
+    <span class="brand-badge" title="石哲锐专属商标">SZR</span>
+    <span class="brand-tm">™</span>
+  </div>
+</footer>
+
+<!-- ======= 成员结算详情弹窗 ======= -->
+<div class="modal-overlay" id="memberDetailModal">
+  <div class="modal" style="text-align:center;">
+    <h3 id="detailName" style="margin-bottom:12px;">姓名</h3>
+    <div class="pay-avatar" id="detailAvatar" style="width:80px; height:80px; font-size:40px; margin-bottom:12px;">😎</div>
+    <div style="font-size:14px; color:var(--text-sub); margin-bottom:4px;">本周积分</div>
+    <div style="font-size:36px; font-weight:800; color:var(--primary); margin-bottom:16px;" id="detailScore">0</div>
+    
+    <div id="detailInfo" style="margin-bottom:20px; padding:16px; background:var(--input-bg); border-radius:16px; border:1px solid var(--glass-border); font-size:14px; text-align:left;"></div>
+    
+    <div class="modal-actions">
+      <button class="btn-modal btn-cancel" onclick="closeModal('memberDetailModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= 结算设置菜单 ======= -->
+<div class="modal-overlay" id="settlementMenuModal">
+  <div class="modal">
+    <h3>结算设置</h3>
+    <div class="settle-menu-row">
+      <div class="settle-menu-col">
+        <label>第一名奖励</label>
+        <input type="text" class="input-box" id="firstRewardInput" placeholder="文字说明" style="margin-bottom:8px;" />
+        <input type="number" class="input-box" id="firstAmountInput" placeholder="金额 (¥)" style="margin-bottom:0;" />
+      </div>
+      <div class="settle-menu-col">
+        <label>最后一名惩罚</label>
+        <input type="text" class="input-box" id="lastPenaltyInput" placeholder="文字说明" style="margin-bottom:8px;" />
+        <input type="number" class="input-box" id="lastAmountInput" placeholder="金额 (¥)" style="margin-bottom:0;" />
+      </div>
+    </div>
+    <p style="font-size: 12px; color: var(--text-sub); text-align: left; margin-bottom: 16px;">
+      * 点击确认后，将根据当前积分自动给第一名和最后一名发放奖惩金额。
+    </p>
+    <div class="modal-actions">
+      <button class="btn-modal btn-cancel" onclick="closeModal('settlementMenuModal')">取消</button>
+      <button class="btn-modal btn-gold" onclick="applySettlement()">确认并下发</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= 单人结算弹窗 ======= -->
+<div class="modal-overlay" id="payMemberModal">
+  <div class="modal" style="text-align: center;">
+    <h3 id="payTitle" style="margin-bottom: 24px;">请账号所属人给予现金奖励</h3>
+    
+    <div class="pay-avatar" id="payAvatar">😎</div>
+    
+    <div style="font-size: 32px; font-weight: 800; color: var(--gold); margin-bottom: 24px;" id="payAmount">¥ 0.00</div>
+    
+    <div class="modal-actions">
+      <button class="btn-modal btn-cancel" onclick="closeModal('payMemberModal')">取消</button>
+      <button class="btn-modal btn-confirm" onclick="confirmPayment()">已支付</button>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗：自定义输入 -->
+<div class="modal-overlay" id="customPromptModal">
+  <div class="modal">
+    <h3 id="customPromptTitle">输入</h3>
+    <input type="text" class="input-box" id="customPromptInput" />
+    <div class="modal-actions">
+      <button class="btn-modal btn-cancel" id="customPromptCancelBtn">取消</button>
+      <button class="btn-modal btn-confirm" id="customPromptConfirmBtn">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗：自定义确认 -->
+<div class="modal-overlay" id="customConfirmModal">
+  <div class="modal">
+    <h3>提示</h3>
+    <p id="customConfirmText">确定要执行此操作吗？</p>
+    <div class="modal-actions">
+      <button class="btn-modal btn-cancel" id="customConfirmCancelBtn">取消</button>
+      <button class="btn-modal btn-confirm" style="background: var(--danger);" id="customConfirmOkBtn">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗：登录 -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <h3 id="loginTitle">邮箱登录</h3>
+    <div id="loginForm">
+      <input type="email" class="input-box" id="emailInput" placeholder="请输入邮箱地址" />
+      <div class="input-group-login">
+        <input type="text" class="input-box" id="codeInput" placeholder="输入验证码" maxlength="6" />
+        <button class="btn-code" id="getCodeBtn" onclick="sendCode()">获取验证码</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-modal btn-cancel" onclick="closeModal('loginModal')">取消</button>
+        <button class="btn-modal btn-confirm" onclick="doLogin()">登录/注册</button>
+      </div>
+    </div>
+    <div id="accountForm" style="display: none; text-align: center;">
+      <div style="font-size: 48px; margin-bottom: 16px;">😎</div>
+      <p style="font-size: 16px; font-weight: bold; color: var(--text-main); margin-bottom: 24px;">当前账号<br><span id="displayEmail" style="font-size: 14px; color: var(--primary); font-weight: normal;"></span></p>
+      <div class="modal-actions">
+        <button class="btn-modal btn-cancel" onclick="closeModal('loginModal')">关闭</button>
+        <button class="btn-modal btn-confirm" style="background: var(--danger);" onclick="logout()">退出登录</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗：添加成员 -->
+<div class="modal-overlay" id="addMemberModal">
+  <div class="modal">
+    <h3>添加新成员</h3>
+    <input type="text" class="input-box" id="newMemberName" placeholder="输入名字..." maxlength="8" />
+    <div class="emoji-scroll" id="addEmojiRow"></div>
+    <div class="modal-actions">
+      <button class="btn-modal btn-cancel" onclick="closeModal('addMemberModal')">取消</button>
+      <button class="btn-modal btn-confirm" onclick="confirmAddMember()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗：管理成员 -->
+<div class="modal-overlay" id="manageModal">
+  <div class="modal">
+    <h3>管理成员</h3>
+    <div class="manage-list" id="manageList"></div>
+    <div class="modal-actions">
+      <button class="btn-modal btn-confirm" onclick="closeModal('manageModal')">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗：加减分原因 -->
+<div class="modal-overlay" id="reasonModal">
+  <div class="modal">
+    <h3 id="modalTitle">原因</h3>
+    <div class="reason-tags" id="reasonTags"></div>
+    <input type="text" class="input-box" id="customReason" placeholder="自定义原因..." maxlength="20" />
+    <div class="modal-actions">
+      <button class="btn-modal btn-cancel" onclick="closeModal('reasonModal')">取消</button>
+      <button class="btn-modal btn-confirm" onclick="submitScore()">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============== 全局状态初始化 ==============
+  function getDefaultState() {
+    return {
+      currentWeekId: "w1",
+      weeks: [{
+        id: "w1", name: "第1周", members: [
+          { id: "m1", name: "爸爸", emoji: "😎", score: 0, cash: 0 },
+          { id: "m2", name: "妈妈", emoji: "🥰", score: 0, cash: 0 },
+          { id: "m3", name: "宝宝", emoji: "🧒", score: 0, cash: 0 }
+        ], logs: []
+      }],
+      step: 1,
+      settlementConfig: { firstRewardText: "", firstRewardAmount: 0, lastPenaltyText: "", lastPenaltyAmount: 0 }
+    };
+  }
+
+  var state = getDefaultState();
+  var loggedInUser = localStorage.getItem("family_current_user") || "";
+  var currentPayMember = null;
+
+  // 加载并清洗数据
+  if (loggedInUser) {
+    try {
+      var userDataStr = localStorage.getItem("family_data_" + loggedInUser);
+      if (userDataStr) {
+        var parsed = JSON.parse(userDataStr);
+        if (parsed && parsed.weeks && parsed.weeks.length > 0) {
+          state = parsed;
+          if (!state.settlementConfig) {
+            state.settlementConfig = { firstRewardText: "", firstRewardAmount: 0, lastPenaltyText: "", lastPenaltyAmount: 0 };
+          }
+          state.weeks.forEach(function(w) {
+            w.members.forEach(function(m) {
+              if (m.cash === undefined) m.cash = 0;
+            });
+          });
+        }
+      }
+    } catch(e) {}
+  }
+
+  function saveData() {
+    if (!loggedInUser) return;
+    try {
+      localStorage.setItem("family_data_" + loggedInUser, JSON.stringify(state));
+    } catch(e) {}
+  }
+
+  var EMOJIS = ["😎","🥰","🧒","😀","🤓","😺","🐶","🐼","🦊","🐯","🦄","🐳","🌟","🍎","⚽️","🎨","🎮","📚","🚀","🌸"];
+  var REASONS_PLUS = ["做家务", "按时完成作业", "早睡早起", "有礼貌", "主动帮忙"];
+  var REASONS_MINUS = ["乱发脾气", "不按时睡觉", "没做家务", "顶嘴", "拖延"];
+  
+  var tempSelectedEmoji = EMOJIS[0];
+  var currentAction = { memberId: null, delta: 0, isPlus: true };
+  
+  var generatedCode = "";
+  var countdownTimer = null;
+  var toastTimer = null;
+  var isDarkMode = false;
+
+  function showToast(msg, isCode) {
+    var toast = document.getElementById("globalToast");
+    var title = document.getElementById("toastTitle");
+    var codeText = document.getElementById("toastCodeText");
+
+    if (isCode) {
+      title.textContent = "验证码";
+      codeText.textContent = msg;
+      codeText.style.display = "block";
+    } else {
+      title.textContent = msg;
+      codeText.style.display = "none";
+    }
+
+    toast.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { toast.classList.remove("show"); }, 3000);
+  }
+
+  var promptResolve = null;
+  var confirmResolve = null;
+
+  function customPrompt(title, defaultValue) {
+    return new Promise(function(resolve) {
+      promptResolve = resolve;
+      document.getElementById("customPromptTitle").textContent = title;
+      var input = document.getElementById("customPromptInput");
+      input.value = defaultValue || "";
+      document.getElementById("customPromptModal").classList.add("show");
+      setTimeout(function() { input.focus(); }, 100);
+    });
+  }
+  document.getElementById("customPromptConfirmBtn").onclick = function() {
+    document.getElementById("customPromptModal").classList.remove("show");
+    if (promptResolve) promptResolve(document.getElementById("customPromptInput").value.trim());
+  };
+  document.getElementById("customPromptCancelBtn").onclick = function() {
+    document.getElementById("customPromptModal").classList.remove("show");
+    if (promptResolve) promptResolve(null);
+  };
+
+  function customConfirm(text) {
+    return new Promise(function(resolve) {
+      confirmResolve = resolve;
+      document.getElementById("customConfirmText").textContent = text;
+      document.getElementById("customConfirmModal").classList.add("show");
+    });
+  }
+  document.getElementById("customConfirmOkBtn").onclick = function() {
+    document.getElementById("customConfirmModal").classList.remove("show");
+    if (confirmResolve) confirmResolve(true);
+  };
+  document.getElementById("customConfirmCancelBtn").onclick = function() {
+    document.getElementById("customConfirmModal").classList.remove("show");
+    if (confirmResolve) confirmResolve(false);
+  };
+
+  // ============== 账号逻辑 ==============
+  function updateLoginUI() {
+    var btn = document.getElementById("loginBtn");
+    if (loggedInUser) {
+      btn.textContent = "👤 " + loggedInUser.split('@')[0];
+      btn.classList.add("logged-in");
+    } else {
+      btn.textContent = "👤 登录";
+      btn.classList.remove("logged-in");
+    }
+  }
+
+  function handleLoginClick() {
+    var loginForm = document.getElementById("loginForm");
+    var accountForm = document.getElementById("accountForm");
+    var loginTitle = document.getElementById("loginTitle");
+
+    if (loggedInUser) {
+      document.getElementById("displayEmail").textContent = loggedInUser;
+      loginForm.style.display = "none";
+      accountForm.style.display = "block";
+      loginTitle.textContent = "账号信息";
+    } else {
+      document.getElementById("emailInput").value = "";
+      document.getElementById("codeInput").value = "";
+      generatedCode = "";
+      loginForm.style.display = "block";
+      accountForm.style.display = "none";
+      loginTitle.textContent = "邮箱登录";
+    }
+    document.getElementById("loginModal").classList.add("show");
+  }
+
+  function sendCode() {
+    var email = document.getElementById("emailInput").value.trim();
+    if (!email || email.indexOf("@") === -1) {
+      return showToast("请输入正确的邮箱格式");
+    }
+    
+    generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+    showToast(generatedCode, true);
+    
+    var btn = document.getElementById("getCodeBtn");
+    var seconds = 60;
+    btn.disabled = true;
+    btn.textContent = seconds + "s";
+    
+    if (countdownTimer) clearInterval(countdownTimer);
+    countdownTimer = setInterval(function() {
+      seconds--;
+      if (seconds <= 0) {
+        clearInterval(countdownTimer);
+        btn.disabled = false;
+        btn.textContent = "获取验证码";
+      } else {
+        btn.textContent = seconds + "s";
+      }
+    }, 1000);
+  }
+
+  function doLogin() {
+    var email = document.getElementById("emailInput").value.trim();
+    var code = document.getElementById("codeInput").value.trim();
+    
+    if (!email || !code) return showToast("请填写邮箱和验证码");
+    if (code !== generatedCode) return showToast("验证码错误");
+
+    loggedInUser = email;
+    localStorage.setItem("family_current_user", loggedInUser);
+    
+    var userDataStr = localStorage.getItem("family_data_" + loggedInUser);
+    if (userDataStr) {
+      try {
+        state = JSON.parse(userDataStr);
+        if (!state.settlementConfig) state.settlementConfig = { firstRewardText: "", firstRewardAmount: 0, lastPenaltyText: "", lastPenaltyAmount: 0 };
+        state.weeks.forEach(function(w) {
+          w.members.forEach(function(m) { if (m.cash === undefined) m.cash = 0; });
+        });
+        showToast("已加载您的历史数据");
+      } catch (e) {
+        state = getDefaultState();
+        saveData();
+      }
+    } else {
+      saveData();
+      showToast("首次登录，已保存当前数据");
+    }
+
+    updateLoginUI();
+    closeModal("loginModal");
+    renderAll();
+  }
+
+  function logout() {
+    loggedInUser = "";
+    localStorage.removeItem("family_current_user");
+    state = getDefaultState();
+    updateLoginUI();
+    closeModal("loginModal");
+    renderAll();
+    showToast("已退出，未登录数据不保存");
+  }
+
+  // ============== 结算逻辑 ==============
+  function openSettlementMenu() {
+    var cfg = state.settlementConfig || { firstRewardText: "", firstRewardAmount: 0, lastPenaltyText: "", lastPenaltyAmount: 0 };
+    document.getElementById("firstRewardInput").value = cfg.firstRewardText;
+    document.getElementById("firstAmountInput").value = cfg.firstRewardAmount || "";
+    document.getElementById("lastPenaltyInput").value = cfg.lastPenaltyText;
+    document.getElementById("lastAmountInput").value = cfg.lastPenaltyAmount || "";
+    document.getElementById("settlementMenuModal").classList.add("show");
+  }
+
+  function applySettlement() {
+    var firstText = document.getElementById("firstRewardInput").value.trim();
+    var lastText = document.getElementById("lastPenaltyInput").value.trim();
+    var firstAmt = parseFloat(document.getElementById("firstAmountInput").value) || 0;
+    var lastAmt = parseFloat(document.getElementById("lastAmountInput").value) || 0;
+
+    state.settlementConfig = { 
+      firstRewardText: firstText, 
+      firstRewardAmount: firstAmt,
+      lastPenaltyText: lastText,
+      lastPenaltyAmount: lastAmt
+    };
+
+    var week = getCurrentWeek();
+    if (week.members.length === 0) {
+      closeModal("settlementMenuModal");
+      return showToast("当前没有成员，无法结算");
+    }
+
+    var sorted = week.members.slice().sort(function(a, b) { return b.score - a.score; });
+    var firstMember = sorted[0];
+    var lastMember = sorted[sorted.length - 1];
+
+    if (firstAmt > 0) firstMember.cash = (firstMember.cash || 0) + firstAmt;
+    if (lastAmt > 0) lastMember.cash = (lastMember.cash || 0) - lastAmt;
+    
+    saveData();
+    closeModal("settlementMenuModal");
+    renderAll();
+    showToast("已按照当前排名下发奖惩金额");
+  }
+
+  // 点击排行榜成员打开详情
+  function openMemberDetail(memberId) {
+    var week = getCurrentWeek();
+    var sorted = week.members.slice().sort(function(a, b) { return b.score - a.score; });
+    var member = week.members.find(function(m) { return m.id === memberId; });
+    if (!member) return;
+
+    var isFirst = sorted[0].id === memberId;
+    var isLast = sorted[sorted.length - 1].id === memberId;
+    var cfg = state.settlementConfig || { firstRewardText: "", firstRewardAmount: 0, lastPenaltyText: "", lastPenaltyAmount: 0 };
+
+    document.getElementById("detailName").textContent = member.name;
+    document.getElementById("detailAvatar").textContent = member.emoji;
+    document.getElementById("detailScore").textContent = member.score;
+
+    var infoHtml = "";
+    if (member.cash > 0) {
+      infoHtml += `<div style="color:var(--gold); font-size:18px; font-weight:800; margin-bottom:8px;">💰 待发奖励 ¥${member.cash.toFixed(2)}</div>`;
+      if (isFirst && cfg.firstRewardText) infoHtml += `<div style="color:var(--text-main); margin-bottom:12px;">奖励说明: ${cfg.firstRewardText}</div>`;
+      infoHtml += `<button class="btn-modal btn-confirm" style="width:100%; margin-top:10px; padding:10px; font-size:14px;" onclick="event.stopPropagation(); clearMemberCash('${member.id}')">确认已支付</button>`;
+    } else if (member.cash < 0) {
+      infoHtml += `<div style="color:var(--danger); font-size:18px; font-weight:800; margin-bottom:8px;">💸 待缴罚款 ¥${Math.abs(member.cash).toFixed(2)}</div>`;
+      if (isLast && cfg.lastPenaltyText) infoHtml += `<div style="color:var(--text-main); margin-bottom:12px;">惩罚说明: ${cfg.lastPenaltyText}</div>`;
+      infoHtml += `<button class="btn-modal btn-confirm" style="width:100%; margin-top:10px; padding:10px; font-size:14px; background:var(--danger);" onclick="event.stopPropagation(); clearMemberCash('${member.id}')">确认已缴纳</button>`;
+    } else {
+      infoHtml += `<div style="color:var(--text-sub); font-size:14px; margin-bottom:12px;">本周暂无待结算的金额</div>`;
+    }
+    
+    document.getElementById("detailInfo").innerHTML = infoHtml;
+    document.getElementById("memberDetailModal").classList.add("show");
+  }
+
+  function clearMemberCash(memberId) {
+    var week = getCurrentWeek();
+    var member = week.members.find(function(m) { return m.id === memberId; });
+    if (member) {
+      member.cash = 0;
+      saveData();
+      closeModal("memberDetailModal");
+      renderAll();
+      showToast("已结清该成员金额");
+    }
+  }
+
+  // 快速结算按钮（悬浮在右侧）
+  function openSettleMember(memberId) {
+    var week = getCurrentWeek();
+    var member = week.members.find(function(m) { return m.id === memberId; });
+    if (!member) return;
+    if (!member.cash || member.cash === 0) return showToast("该成员当前没有待结算的金额");
+
+    currentPayMember = member;
+    var isReward = member.cash > 0;
+    
+    document.getElementById("payTitle").textContent = isReward ? "请账号所属人给予现金奖励" : "请账号所属人缴纳现金罚款";
+    document.getElementById("payAvatar").textContent = member.emoji;
+    document.getElementById("payAmount").textContent = "¥ " + Math.abs(member.cash).toFixed(2);
+    document.getElementById("payAmount").style.color = isReward ? "var(--gold)" : "var(--danger)";
+
+    document.getElementById("payMemberModal").classList.add("show");
+  }
+
+  function confirmPayment() {
+    if (!currentPayMember) return;
+    currentPayMember.cash = 0;
+    saveData();
+    closeModal("payMemberModal");
+    renderAll();
+    showToast("结算成功，金额已清零");
+  }
+
+  // ============== 渲染逻辑 ==============
+  function toggleTheme() {
+    isDarkMode = !isDarkMode;
+    if (isDarkMode) {
+      document.body.classList.add("dark");
+      document.getElementById("themeBtn").textContent = "🌙";
+    } else {
+      document.body.classList.remove("dark");
+      document.getElementById("themeBtn").textContent = "☀️";
+    }
+  }
+
+  function getCurrentWeek() {
+    return state.weeks.find(function(w) { return w.id === state.currentWeekId; }) || state.weeks[0];
+  }
+
+  function renderAll() {
+    renderWeekSelect();
+    renderStepChips();
+    renderBoard();
+    renderRank();
+    renderLogs();
+  }
+
+  function renderWeekSelect() {
+    var sel = document.getElementById("weekSelect");
+    sel.innerHTML = "";
+    state.weeks.forEach(function(w) {
+      var opt = document.createElement("option");
+      opt.value = w.id;
+      opt.textContent = w.name;
+      if (w.id === state.currentWeekId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function renderStepChips() {
+    var container = document.getElementById("stepChips");
+    var slider = document.getElementById("chipSlider");
+    container.innerHTML = "";
+    container.appendChild(slider);
+
+    [1, 2, 5, 10].forEach(function(v, index) {
+      var b = document.createElement("button");
+      b.className = "chip " + (state.step === v ? "active" : "");
+      b.textContent = v;
+      b.onclick = function() { 
+        state.step = v; 
+        slider.style.transform = "translateX(" + (index * 36) + "px)";
+        var chips = container.querySelectorAll(".chip");
+        for(var i=0; i<chips.length; i++) chips[i].classList.remove("active");
+        b.classList.add("active");
+        updateBoardButtons();
+      };
+      container.appendChild(b);
+    });
+
+    var idx = [1,2,5,10].indexOf(state.step);
+    slider.style.transform = "translateX(" + (idx * 36) + "px)";
+  }
+
+  function updateBoardButtons() {
+    var week = getCurrentWeek();
+    week.members.forEach(function(m) {
+      var btnMinus = document.getElementById("btn-minus-" + m.id);
+      var btnPlus = document.getElementById("btn-plus-" + m.id);
+      if (btnMinus) btnMinus.textContent = "−" + state.step;
+      if (btnPlus) btnPlus.textContent = "+" + state.step;
+    });
+  }
+
+  function renderBoard() {
+    var week = getCurrentWeek();
+    var board = document.getElementById("board");
+    board.innerHTML = "";
+    
+    if (!week || week.members.length === 0) {
+      board.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-sub);">本周暂无成员，请点击添加</div>';
+      return;
+    }
+
+    week.members.forEach(function(m) {
+      var card = document.createElement("div");
+      card.className = "glass-panel card";
+      
+      card.innerHTML = 
+        '<div class="avatar">' + m.emoji + '</div>' +
+        '<div class="name">' + m.name + '</div>' +
+        '<div class="score ' + (m.score < 0 ? 'neg' : '') + '" id="score-' + m.id + '">' + m.score + '</div>' +
+        '<div class="actions">' +
+          '<button id="btn-minus-' + m.id + '" class="btn-step minus" onclick="openReason(\'' + m.id + '\', -' + state.step + ', false)">−' + state.step + '</button>' +
+          '<button id="btn-plus-' + m.id + '" class="btn-step plus" onclick="openReason(\'' + m.id + '\', ' + state.step + ', true)">+' + state.step + '</button>' +
+        '</div>';
+      board.appendChild(card);
+    });
+  }
+
+  function renderRank() {
+    var week = getCurrentWeek();
+    var rankList = document.getElementById("rankList");
+    rankList.innerHTML = "";
+    if (!week) return;
+
+    var sorted = week.members.slice().sort(function(a, b) { return b.score - a.score; });
+    sorted.forEach(function(m, i) {
+      var rankIcon = i === 0 ? "🥇" : (i === 1 ? "🥈" : (i === 2 ? "🥉" : (i + 1)));
+      
+      var cashHtml = "";
+      if (m.cash > 0) cashHtml = `<div class="rank-cash gold">💰 待发 ¥${m.cash.toFixed(2)}</div>`;
+      else if (m.cash < 0) cashHtml = `<div class="rank-cash red">💸 待缴 ¥${Math.abs(m.cash).toFixed(2)}</div>`;
+      
+      var item = document.createElement("div");
+      item.className = "rank-item";
+      item.onclick = function() { openMemberDetail(m.id); };
+      
+      item.innerHTML = 
+        '<div class="rank-num">' + rankIcon + '</div>' +
+        '<div class="rank-avatar">' + m.emoji + '</div>' +
+        '<div class="rank-name">' + m.name + '</div>' +
+        '<div class="rank-score-wrap">' +
+          '<div class="rank-score ' + (m.score < 0 ? 'neg' : '') + '">' + m.score + '</div>' +
+          cashHtml +
+        '</div>' +
+        (m.cash !== 0 ? `<button class="settle-btn" onclick="event.stopPropagation(); openSettleMember('${m.id}')">结算</button>` : "");
+        
+      rankList.appendChild(item);
+    });
+  }
+
+  function renderLogs() {
+    var week = getCurrentWeek();
+    var logList = document.getElementById("logList");
+    logList.innerHTML = "";
+    if (!week || !week.logs || week.logs.length === 0) {
+      logList.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-sub);font-size:14px;">暂无动态记录</div>';
+      return;
+    }
+
+    week.logs.forEach(function(log) {
+      var item = document.createElement("div");
+      item.className = "log-item";
+      item.innerHTML = 
+        '<div class="log-content">' +
+          '<b>' + log.memberName + '</b> 因 <span style="color:var(--primary)">' + log.reason + '</span> ' + (log.isPlus ? '加' : '扣') + '分' +
+          '<div class="log-time">' + log.time + '</div>' +
+        '</div>' +
+        '<div class="log-delta ' + (log.isPlus ? 'up' : 'down') + '">' + (log.delta > 0 ? '+' : '') + log.delta + '</div>';
+      logList.appendChild(item);
+    });
+  }
+
+  function changeWeek(id) { state.currentWeekId = id; renderAll(); }
+
+  async function addWeek() {
+    var name = await customPrompt("请输入新周的名称", "第" + (state.weeks.length + 1) + "周");
+    if (!name) return;
+    
+    var newId = "w" + Date.now();
+    var newMembers = getCurrentWeek().members.map(function(m) { return { id: m.id, name: m.name, emoji: m.emoji, score: 0, cash: 0 }; });
+    state.weeks.push({ id: newId, name: name, members: newMembers, logs: [] });
+    state.currentWeekId = newId;
+    saveData(); renderAll();
+  }
+
+  async function delWeek() {
+    if (state.weeks.length <= 1) return showToast("必须保留至少一个计分表");
+    var isDel = await customConfirm("确定要删除【" + getCurrentWeek().name + "】及其所有数据吗？");
+    if (isDel) {
+      state.weeks = state.weeks.filter(function(w) { return w.id !== state.currentWeekId; });
+      state.currentWeekId = state.weeks[0].id;
+      saveData(); renderAll();
+    }
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+  function openAddMember() {
+    document.getElementById("newMemberName").value = "";
+    tempSelectedEmoji = EMOJIS[0];
+    renderAddEmojis();
+    document.getElementById("addMemberModal").classList.add("show");
+  }
+
+  function renderAddEmojis() {
+    var container = document.getElementById("addEmojiRow");
+    container.innerHTML = "";
+    EMOJIS.forEach(function(em) {
+      var d = document.createElement("div");
+      d.className = "emoji-item " + (em === tempSelectedEmoji ? "active" : "");
+      d.textContent = em;
+      d.onclick = function() { tempSelectedEmoji = em; renderAddEmojis(); };
+      container.appendChild(d);
+    });
+  }
+
+  function confirmAddMember() {
+    var val = document.getElementById("newMemberName").value.trim();
+    if (!val) return showToast("请输入名字");
+    
+    var week = getCurrentWeek();
+    if (week.members.some(function(m) { return m.name === val; })) return showToast("该名字已存在");
+
+    week.members.push({ id: "m" + Date.now(), name: val, emoji: tempSelectedEmoji, score: 0, cash: 0 });
+    saveData(); closeModal("addMemberModal"); renderAll();
+  }
+
+  function openManageMember() { renderManageList(); document.getElementById("manageModal").classList.add("show"); }
+
+  function renderManageList() {
+    var week = getCurrentWeek();
+    var manageList = document.getElementById("manageList");
+    manageList.innerHTML = "";
+    
+    week.members.forEach(function(m) {
+      var item = document.createElement("div");
+      item.className = "manage-item";
+      item.innerHTML = 
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<div style="font-size:20px;">' + m.emoji + '</div>' +
+          '<div style="font-weight:600;">' + m.name + '</div>' +
+        '</div>' +
+        '<button class="btn btn-danger" onclick="deleteMember(\'' + m.id + '\')">删除</button>';
+      manageList.appendChild(item);
+    });
+  }
+
+  async function deleteMember(id) {
+    var isDel = await customConfirm("确定要移除该成员吗？");
+    if (!isDel) return;
+    
+    var week = getCurrentWeek();
+    week.members = week.members.filter(function(m) { return m.id !== id; });
+    saveData(); renderManageList(); renderAll();
+  }
+
+  function openReason(memberId, delta, isPlus) {
+    currentAction = { memberId: memberId, delta: delta, isPlus: isPlus };
+    document.getElementById("modalTitle").textContent = isPlus ? ("✨ 加分 (+" + state.step + ")") : ("💧 减分 (-" + state.step + ")");
+    document.getElementById("customReason").value = "";
+    
+    var reasons = isPlus ? REASONS_PLUS : REASONS_MINUS;
+    var reasonTags = document.getElementById("reasonTags");
+    reasonTags.innerHTML = "";
+    
+    reasons.forEach(function(r) {
+      var tag = document.createElement("div");
+      tag.className = "tag";
+      tag.textContent = r;
+      tag.onclick = function() {
+        var tags = reasonTags.querySelectorAll(".tag");
+        for (var i = 0; i < tags.length; i++) tags[i].classList.remove("active");
+        tag.classList.add("active");
+        document.getElementById("customReason").value = "";
+      };
+      reasonTags.appendChild(tag);
+    });
+    document.getElementById("reasonModal").classList.add("show");
+  }
+
+  function submitScore() {
+    var week = getCurrentWeek();
+    var member = null;
+    for (var i = 0; i < week.members.length; i++) {
+      if (week.members[i].id === currentAction.memberId) { member = week.members[i]; break; }
+    }
+    if (!member) return;
+
+    var activeTag = document.querySelector("#reasonTags .tag.active");
+    var customText = document.getElementById("customReason").value.trim();
+    var reason = customText || (activeTag ? activeTag.textContent : "未说明");
+    var nowStr = new Date().toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
+
+    member.score += currentAction.delta;
+    week.logs.unshift({ memberName: member.name, reason: reason, delta: currentAction.delta, isPlus: currentAction.isPlus, time: nowStr });
+    if (week.logs.length > 100) week.logs.pop();
+
+    saveData(); closeModal("reasonModal");
+
+    var scoreEl = document.getElementById("score-" + member.id);
+    if (scoreEl) {
+      scoreEl.textContent = member.score;
+      scoreEl.className = "score " + (member.score < 0 ? 'neg' : '') + " pop";
+      setTimeout(function() { scoreEl.classList.remove("pop"); }, 600);
+
+      var float = document.createElement("div");
+      float.className = "float-num " + (currentAction.delta > 0 ? "up" : "down");
+      float.textContent = (currentAction.delta > 0 ? '+' : '') + currentAction.delta;
+      var card = scoreEl.closest(".card");
+      if (card) {
+        card.appendChild(float);
+        setTimeout(function() { float.remove(); }, 1200);
+      }
+    }
+    renderRank(); renderLogs();
+  }
+
+  updateLoginUI();
+  renderAll();
+</script>
+</body>
+</html>
